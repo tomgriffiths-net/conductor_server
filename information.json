@@ -1,13 +1,28 @@
 {
-    "id_name": "conductor_server",
+    "id": "conductor_server",
     "name": "Conductor Server (Dev)",
-    "version": 13,
+    "version": "1.13.2",
     "author": "tom",
     "description": "",
-    "dependencies": {
-        "communicator": 10,
-        "communicator_server": 19,
-        "network": 2,
-        "math": 5
-    }
+    "dependencies": [
+        {
+            "id": "communicator",
+            "min": "1.10.0"
+        },
+        {
+            "id": "communicator_server",
+            "min": "1.19.0"
+        },
+        {
+            "id": "network",
+            "min": "1.2.0"
+        },
+        {
+            "id": "math",
+            "min": "1.5.0"
+        }
+    ],
+    "operatingSystems": [
+        "windows"
+    ]
 }

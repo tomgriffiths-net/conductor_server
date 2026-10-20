@@ -156,11 +156,11 @@ class conductor_server{
         self::$jobsModified = true;
 
         foreach($installedPackages as $packageName => $packageVersion){
-            if(!pkgmgr::validatePackageId($packageName)){
+            if(!pkgmgr::isValidPackageId($packageName)){
                 $response['error'] = "ability package id is invalid: " . $packageName;
                 return $response;
             }
-            if(!is_int($packageVersion) || $packageVersion < 1){
+            if(!pkgmgr::isValidVersion($packageVersion)){
                 $response['error'] = "ability package version is invalid: " . $packageName . ":" . $packageVersion;
                 return $response;
             }
@@ -330,7 +330,7 @@ class conductor_server{
                 $response['error'] = "Invalid requirements data";
                 return $response;
             }
-            if(!pkgmgr::validatePackageId($requirement)){
+            if(!pkgmgr::isValidPackageId($requirement)){
                 $response['error'] = "Requirement package id is invalid: " . $requirement;
                 return $response;
             }
