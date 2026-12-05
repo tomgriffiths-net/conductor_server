@@ -3,7 +3,7 @@ class conductor_server{
     private static array $jobs = [];
     private static bool $jobsModified = false;
     public static function init(){
-        settings::set("jobsFile", "conductor\\jobs.json", false);
+        settings::set("jobsFile", "conductor/jobs.json", false);
 
         $jobsFile = settings::read('jobsFile');
         if(!is_string($jobsFile) || empty($jobsFile)){
@@ -156,11 +156,11 @@ class conductor_server{
         self::$jobsModified = true;
 
         foreach($installedPackages as $packageName => $packageVersion){
-            if(!pkgmgr::isValidPackageId($packageName)){
+            if(!pkgmgr::isValidPackageId((string) $packageName)){
                 $response['error'] = "ability package id is invalid: " . $packageName;
                 return $response;
             }
-            if(!pkgmgr::isValidVersion($packageVersion)){
+            if(!pkgmgr::isValidVersion((string) $packageVersion)){
                 $response['error'] = "ability package version is invalid: " . $packageName . ":" . $packageVersion;
                 return $response;
             }
@@ -182,7 +182,7 @@ class conductor_server{
 
             $requirementsMet = true;
             foreach($job['requirements'] as $requirement => $requirementVersion){
-                if(($installedPackages[$requirement] ?? 0) < $requirementVersion){
+                if(version_compare(($installedPackages[$requirement] ?? "0.0.0"), $requirementVersion, "<")){
                     $requirementsMet = false;
                     continue;
                 }
@@ -326,12 +326,8 @@ class conductor_server{
         }
 
         foreach($requirements as $requirement => $version){
-            if(!is_string($requirement) || empty(trim($requirement)) || !is_int($version) || $version < 1){
+            if(!pkgmgr::isValidPackageId((string) $requirement) || !pkgmgr::isValidVersion((string) $version)){
                 $response['error'] = "Invalid requirements data";
-                return $response;
-            }
-            if(!pkgmgr::isValidPackageId($requirement)){
-                $response['error'] = "Requirement package id is invalid: " . $requirement;
                 return $response;
             }
         }
@@ -379,7 +375,7 @@ class conductor_server{
         if(is_string($setting) && !empty($setting)){
             return $setting;
         }
-        return "conductor\\jobs.json";
+        return "conductor/jobs.json";
     }
 
     public static function communicatorServerActions():array{
