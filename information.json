@@ -1,9 +1,8 @@
 {
     "id": "conductor_server",
-    "name": "Conductor Server (Dev)",
     "version": "1.13.3",
     "author": "tom",
-    "description": "",
+    "name": "Conductor Server (Dev)",
     "dependencies": [
         {
             "id": "communicator",
@@ -22,5 +21,9 @@
             "min": "1.5.0"
         }
     ],
-    "operatingSystems": []
+    "minCliVersion": "2.2.0",
+    "minPhpVersion": "8.3.0",
+    "operatingSystems": [],
+    "architectures": [],
+    "description": ""
 }
