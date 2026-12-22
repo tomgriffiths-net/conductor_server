@@ -2,7 +2,7 @@
     "id": "conductor_server",
     "version": "2.0.0",
     "author": "tom",
-    "name": "Conductor Server (Dev)",
+    "name": "Conductor Server",
     "dependencies": [
         {
             "id": "communicator2",
