@@ -166,7 +166,7 @@ class conductor_server{
             }
         }
 
-        $name = communicator::getLastReceivedName();
+        $name = self::callerName();
 
         $availableJob = null;
         foreach(self::$jobs as $job){
@@ -241,7 +241,7 @@ class conductor_server{
                 $response['error'] = "Job already completed";
                 return $response;
             }
-            if($job['requested_by'] !== communicator::getLastReceivedName()){
+            if($job['requested_by'] !== self::callerName()){
                 $response['error'] = "You did not request this job";
                 return $response;
             }
@@ -297,8 +297,15 @@ class conductor_server{
     public static function addJob(string $function, array $requirements, ?string $finishFunction, ?string $target):array{
         $response = ['success'=>false];
 
+        // The time in milliseconds, but always after the last job's: through communicator2 several jobs can be added within a millisecond.
+        $id = (int) floor(microtime(true)*1000);
+        $lastJob = end(self::$jobs);
+        if(is_array($lastJob) && is_numeric($lastJob['id'] ?? null) && $id <= (int) $lastJob['id']){
+            $id = (int) $lastJob['id'] + 1;
+        }
+
         $job = [
-            'id' => (string) floor(microtime(true)*1000),
+            'id' => (string) $id,
             'completed' => false,
             'requested' => false,
             'requirements' => [],
@@ -378,70 +385,51 @@ class conductor_server{
         return "conductor/jobs.json";
     }
 
-    public static function communicatorServerActions():array{
+    /**
+     * How many jobs are waiting to be taken.
+     */
+    public static function numberOfJobs():int{
+        $count = 0;
+        foreach(self::$jobs as $job){
+            if($job['completed'] === false && $job['requested'] === false && $job['return'] === null){
+                $count++;
+            }
+        }
+        return $count;
+    }
+    /**
+     * The communicator2 name of whoever sent the call being answered, which jobs are given to (a job's target) and checked against
+     * when they finish. A call from this PC that didn't go through the server (runLocal) gets this PC's name.
+     */
+    private static function callerName():string{
+        $name = class_exists('communicator2_server', false) ? communicator2_server::context()?->name : null;
+        return is_string($name) && $name !== "" ? $name : communicator2::getName();
+    }
+
+    /**
+     * The calls conductor_server answers in communicator2_server, as conductor_server.<name>.
+     * Clients on other PCs use getJob and finishJob, so these are allowed from anyone with the key.
+     * @internal
+     */
+    public static function communicator2Handlers():array{
         return [
-            "getJob" => [
-                "function" => "conductor_server::getJob",
-                "args" => [
-                    "--0"
-                ]
-            ],
-            "finishJob" => [
-                "function" => "conductor_server::finishJob",
-                "args" => [
-                    "--0",
-                    "--1",
-                    "--2"
-                ]
-            ],
-            "addJob" => [
-                "function" => "conductor_server::addJob",
-                "args" => [
-                    "--0",
-                    "--1",
-                    "--2",
-                    "--3"
-                ]
-            ],
-            "filterJobs" => [
-                "function" => "conductor_server::filterJobs",
-                "args" => [
-                    "--0",
-                    "--1",
-                    "--2"
-                ],
-                "defArgs" => [
-                    0 => null,
-                    1 => 0,
-                    2 => false,
-                ]
-            ],
-            "getJobTimes" => [
-                "function" => "conductor_server::getJobTimes",
-                "args" => [
-                    "--0"
-                ],
-                "defArgs" => [
-                    0 => 5
-                ]
-            ],
+            'getJob' => fn(array $installedPackages) => self::getJob($installedPackages),
+            'finishJob' => fn(string $jobId, mixed $jobReturn, bool $errorCompletingJob) => self::finishJob($jobId, $jobReturn, $errorCompletingJob),
+            'addJob' => fn(string $function, array $requirements, ?string $finishFunction=null, ?string $target=null) => self::addJob($function, $requirements, $finishFunction, $target),
+            'filterJobs' => fn(?string $expression=null, int $offset=0, bool $recentFirst=false) => self::filterJobs($expression, $offset, $recentFirst),
+            'getJobTimes' => fn(int $jobScope=5) => self::getJobTimes($jobScope),
+            'numberOfJobs' => fn() => self::numberOfJobs(),
         ];
     }
-    public static function communicatorServerThingsToDo():array{
+    /**
+     * Loading the jobs when communicator2_server starts, saving them every 10 seconds when they changed, and when it stops.
+     * @internal
+     */
+    public static function communicator2Tasks():array{
         return [
-            [
-                "type" => "startup",
-                "function" => 'conductor_server::loadJobs()'
-            ],
-            [
-                "type" => "repeat",
-                "interval" => 10,
-                "function" => 'conductor_server::saveJobs()'
-            ],
-            [
-                "type" => "shutdown",
-                "function" => 'conductor_server::saveJobs()'
-            ],
+            ['type' => "startup", 'call' => [self::class, 'loadJobs']],
+            ['type' => "repeat", 'interval' => 10, 'call' => [self::class, 'saveJobs']],
+            ['type' => "shutdown", 'call' => [self::class, 'saveJobs']],
         ];
     }
 }

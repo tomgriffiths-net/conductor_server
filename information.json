@@ -1,16 +1,16 @@
 {
     "id": "conductor_server",
-    "version": "1.13.3",
+    "version": "2.0.0",
     "author": "tom",
     "name": "Conductor Server (Dev)",
     "dependencies": [
         {
-            "id": "communicator",
-            "min": "1.10.0"
+            "id": "communicator2",
+            "min": "1.0.0"
         },
         {
-            "id": "communicator_server",
-            "min": "1.19.0"
+            "id": "communicator2_server",
+            "min": "1.0.0"
         },
         {
             "id": "network",
@@ -25,5 +25,5 @@
     "minPhpVersion": "8.3.0",
     "operatingSystems": [],
     "architectures": [],
-    "description": ""
+    "description": "Runs in communicator2_server instead of the old communicator_server: its calls are conductor_server.getJob, finishJob, addJob, filterJobs, getJobTimes and the new numberOfJobs, and jobs go to and are checked against the caller's communicator2 name. Needs conductor_client 2.0.0 on the PCs doing the jobs, and jobs added within the same millisecond get different ids"
 }
